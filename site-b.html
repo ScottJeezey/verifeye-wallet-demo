@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bumble — Age Verification</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .bumble-logo { background: #FFC629; }
+
+    /* Credential recognition banner (top of page, used instead of gate) */
+    .credential-recognition {
+      background: var(--dark);
+      color: var(--white);
+      padding: 20px;
+      display: none;
+    }
+    .credential-recognition.visible { display: block; }
+
+    .recognition-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .recognition-icon {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: rgba(39, 234, 191, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .recognition-icon svg { width: 18px; height: 18px; color: var(--mint); }
+
+    .recognition-text {
+      flex: 1;
+    }
+
+    .recognition-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--white);
+    }
+
+    .recognition-sub {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.55);
+      margin-top: 2px;
+    }
+
+    .recognition-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(39, 234, 191, 0.15);
+      border: 1px solid rgba(39, 234, 191, 0.3);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--mint);
+      white-space: nowrap;
+    }
+
+    .recognition-badge .dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--mint);
+    }
+
+    /* Content cards */
+    .article-card {
+      background: var(--white);
+      border: 1px solid var(--grey-light);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+      display: flex;
+      gap: 14px;
+    }
+
+    .article-card__thumb {
+      width: 64px; height: 64px;
+      background: var(--grey-lighter);
+      border-radius: 8px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .article-card__thumb svg { width: 24px; height: 24px; color: var(--grey-mid); }
+
+    .article-card__meta {
+      font-size: 0.7rem;
+      color: var(--grey-mid);
+      margin-bottom: 4px;
+    }
+
+    .article-card__title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--dark);
+      margin-bottom: 4px;
+    }
+
+    .article-card__body { font-size: 0.82rem; color: var(--grey-dark); }
+
+    /* "How this worked" explainer */
+    .explainer {
+      background: var(--grey-lightest);
+      border: 1px solid var(--grey-light);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-top: 20px;
+    }
+
+    .explainer__step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .explainer__step:last-child { margin-bottom: 0; }
+
+    .explainer__num {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--dark);
+      color: var(--white);
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .explainer__label { font-size: 0.82rem; font-weight: 600; color: var(--dark); }
+    .explainer__sub { font-size: 0.75rem; color: var(--grey-dark); margin-top: 2px; }
+
+    .gate-content { display: none; }
+    .gate-content.visible { display: block; }
+    .verified-content { display: none; }
+    .verified-content.visible { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- ── Navigation ── -->
+<nav class="site-nav">
+  <a class="site-nav__brand" href="#">
+    <div class="site-nav__logo bumble-logo">
+      <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M8 2C8 2 4 5 4 9a4 4 0 0 0 8 0c0-2-1.5-3.5-1.5-3.5S10 7 8.5 7A1.5 1.5 0 0 1 7 5.5C7 4 8 2 8 2Z" fill="#1E293B"/>
+      </svg>
+    </div>
+    <span class="site-nav__name">Bumble</span>
+  </a>
+  <span id="nav-status"></span>
+</nav>
+
+<!-- Credential recognition banner (visible when credential is found) -->
+<div class="credential-recognition" id="recognition-banner">
+  <div class="recognition-inner">
+    <div class="recognition-icon">
+      <svg viewBox="0 0 18 18" fill="none">
+        <path d="M3 9l4 4 8-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="recognition-text">
+      <div class="recognition-title">VerifEye Wallet credential recognized</div>
+      <div class="recognition-sub">Verified automatically — no new check required</div>
+    </div>
+    <div class="recognition-badge">
+      <span class="dot"></span>
+      Verified
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     GATE STATE — no credential found
+     ═══════════════════════════════════ -->
+<div class="gate-content" id="gate">
+  <div class="page-wrap">
+    <div class="gate" style="padding-top: 48px;">
+      <div class="gate__icon">
+        <svg viewBox="0 0 28 28" fill="none">
+          <path d="M9 12V9a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <rect x="6" y="12" width="16" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/>
+          <circle cx="14" cy="18" r="2" fill="currentColor"/>
+        </svg>
+      </div>
+      <span class="label label--accent" style="margin-bottom:10px;">Age Verification Required</span>
+      <h1 class="gate__title">Bumble needs to know you're human and 18+</h1>
+      <p class="gate__sub">A quick, privacy-preserving check — no ID required, no data stored.</p>
+
+      <div class="flex-col gap-12" style="width: 100%; max-width: 340px;">
+        <a href="/verified?from=site-b" class="btn btn--primary btn--lg" id="verify-btn" onclick="startVerification(event)">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="6" r="3" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M2 14c0-3 2.686-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          Verify with VerifEye
+        </a>
+        <button class="btn btn--ghost" onclick="testModeGate()">
+          Skip to consent screen (demo)
+        </button>
+      </div>
+
+      <div class="trust-row">
+        <span class="trust-item">
+          <svg viewBox="0 0 12 12" fill="none"><path d="M6 1L7.5 4.5H11L8.5 6.5L9.5 10L6 8L2.5 10L3.5 6.5L1 4.5H4.5L6 1Z" fill="currentColor"/></svg>
+          No ID required
+        </span>
+        <span class="trust-item">
+          <svg viewBox="0 0 12 12" fill="none"><rect x="2" y="5" width="8" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M4 5V3.5a2 2 0 0 1 4 0V5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          Image not stored
+        </span>
+        <span class="trust-item">
+          <svg viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 6l1.5 1.5L8 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Takes ~10 seconds
+        </span>
+      </div>
+
+    </div>
+    <div style="display:flex; align-items:center; justify-content:center; gap:6px; margin-top:24px;">
+      <span class="text-sm">Verification by</span>
+      <div style="display:flex; align-items:center; gap:5px;">
+        <div style="width:16px; height:16px; background:var(--dark); border-radius:3px; display:flex; align-items:center; justify-content:center;">
+          <svg width="9" height="9" viewBox="0 0 9 9" fill="none"><circle cx="4.5" cy="3" r="2" fill="#27EABF"/><path d="M1 8c0-1.933 1.567-3.5 3.5-3.5S8 6.067 8 8" stroke="#27EABF" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </div>
+        <span style="font-size:0.78rem; font-weight:600; color:var(--dark);">VerifEye</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     VERIFIED STATE — credential found
+     ═══════════════════════════════════ -->
+<div class="verified-content" id="verified">
+  <div class="page-wrap--wide">
+
+    <!-- How this worked -->
+    <div class="explainer">
+      <span class="label label--accent" style="display:block; margin-bottom:12px;">How your VerifEye Wallet worked here</span>
+      <div class="explainer__step">
+        <div class="explainer__num">1</div>
+        <div>
+          <div class="explainer__label">You verified on Tinder</div>
+          <div class="explainer__sub">VerifEye confirmed human · adult · unique, and issued a credential stored on this device.</div>
+        </div>
+      </div>
+      <div class="explainer__step">
+        <div class="explainer__num">2</div>
+        <div>
+          <div class="explainer__label">Bumble checked your wallet</div>
+          <div class="explainer__sub">No new biometric check — Bumble queried your device-stored credential.</div>
+        </div>
+      </div>
+      <div class="explainer__step">
+        <div class="explainer__num">3</div>
+        <div>
+          <div class="explainer__label">Access granted instantly</div>
+          <div class="explainer__sub">Your image was never transmitted to Bumble. Only a cryptographic proof of verification.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div style="display:flex; gap:12px; margin-top:20px; flex-wrap:wrap;">
+      <a href="/" class="btn btn--outline" style="flex:1; min-width:140px;">← Back to Tinder</a>
+      <a href="/wallet" class="btn btn--primary" style="flex:1; min-width:140px;">View your wallet</a>
+    </div>
+
+  </div>
+</div>
+
+<div class="demo-footer">
+  <a href="/reset">Reset demo</a> &nbsp;·&nbsp; <a href="/wallet">View wallet</a>
+</div>
+
+<script>
+  const CRED_KEY = 've_credential';
+  // Same VerifEye redirect URL as index.html — same target URL works for both sites.
+  // VerifEye will append ?reVerificationResult=passed|failed&from=site-b
+  const VERIFEYE_URL_SITE_B = 'https://verifeye-service-us.realeyes.ai/verification/1a6f58b8-2113-4aa5-ad57-d41b0c1ac9ed';
+
+  function getCredential() {
+    try { return JSON.parse(localStorage.getItem(CRED_KEY)); } catch { return null; }
+  }
+
+  function startVerification(e) {
+    e.preventDefault();
+    if (VERIFEYE_URL_SITE_B === '#REPLACE_WITH_VERIFEYE_REDIRECT_URL') {
+      alert('⚠️ VerifEye URL not configured.\n\nUse "Skip to consent screen" to test the flow.');
+      return;
+    }
+    window.location.href = VERIFEYE_URL_SITE_B + '&from=site-b';
+  }
+
+  function testModeGate() {
+    window.location.href = '/verified?test=true&from=site-b';
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const cred = getCredential();
+    if (cred) {
+      // Credential found — show content directly, no verification needed
+      document.getElementById('gate').classList.remove('visible');
+      document.getElementById('verified').classList.add('visible');
+      document.getElementById('recognition-banner').classList.add('visible');
+      document.getElementById('nav-status').innerHTML = `
+        <span class="site-nav__badge">
+          <span class="dot"></span> Verified
+        </span>`;
+    } else {
+      // No credential — show gate
+      document.getElementById('gate').classList.add('visible');
+      document.getElementById('verified').classList.remove('visible');
+    }
+  });
+</script>
+
+</body>
+</html>

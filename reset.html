@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo Reset — VerifEye</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: var(--dark);
+    }
+    .reset-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 32px 28px;
+      text-align: center;
+      max-width: 300px;
+      width: 90%;
+    }
+    .reset-icon {
+      width: 52px; height: 52px;
+      background: rgba(39, 234, 191, 0.1);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+    }
+    .reset-icon svg { width: 24px; height: 24px; color: var(--mint); }
+    .reset-title { font-size: 1.1rem; font-weight: 700; color: var(--white); margin-bottom: 8px; }
+    .reset-sub { font-size: 0.82rem; color: rgba(255,255,255,0.45); margin-bottom: 24px; }
+    .reset-confirm {
+      background: var(--mint);
+      color: var(--dark);
+      border: none;
+      border-radius: 8px;
+      padding: 12px 24px;
+      font-family: 'Lexend Deca', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      transition: opacity 0.15s;
+    }
+    .reset-confirm:hover { opacity: 0.9; }
+    .reset-cancel {
+      display: block;
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.3);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .reset-cancel:hover { color: rgba(255,255,255,0.6); }
+    .done-msg { display: none; }
+    .done-msg.visible { display: block; }
+    .form-msg { display: block; }
+    .form-msg.hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="reset-card">
+  <div class="reset-icon">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M4 12a8 8 0 0 1 14.93-4H15M20 12a8 8 0 0 1-14.93 4H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <div class="form-msg" id="form-msg">
+    <div class="reset-title">Reset Demo</div>
+    <div class="reset-sub">Clears all stored credentials from this device. Use between demo runs.</div>
+    <button class="reset-confirm" onclick="doReset()">Reset & restart</button>
+    <a class="reset-cancel" href="/">Cancel</a>
+  </div>
+
+  <div class="done-msg" id="done-msg">
+    <div class="reset-title" style="color:var(--mint);">Reset complete</div>
+    <div class="reset-sub">Redirecting to start...</div>
+  </div>
+</div>
+
+<script>
+  function doReset() {
+    localStorage.clear();
+    document.getElementById('form-msg').classList.add('hidden');
+    document.getElementById('done-msg').classList.add('visible');
+    setTimeout(() => { window.location.href = '/'; }, 1200);
+  }
+
+  // Allow direct reset via ?auto=true (e.g. a keyboard shortcut or QR code reset)
+  document.addEventListener('DOMContentLoaded', function() {
+    if (new URLSearchParams(window.location.search).get('auto') === 'true') {
+      doReset();
+    }
+  });
+</script>
+
+</body>
+</html>

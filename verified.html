@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VerifEye — Verification Result</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    body { background: var(--white); }
+
+    .ve-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      border-bottom: 1px solid var(--grey-light);
+    }
+
+    .ve-header__brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ve-header__logo {
+      width: 32px; height: 32px;
+      background: var(--dark);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ve-header__logo svg { width: 18px; height: 18px; }
+    .ve-header__name { font-size: 1rem; font-weight: 700; color: var(--dark); }
+
+    /* Success tick animation */
+    .success-circle {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: rgba(45, 192, 162, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      animation: pop 0.35s ease forwards;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.6); opacity: 0; }
+      70% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .success-circle svg { width: 32px; height: 32px; color: var(--emerald); }
+
+    /* Choice cards */
+    .choice-card {
+      border: 2px solid var(--grey-light);
+      border-radius: 12px;
+      padding: 18px;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 10px;
+      background: var(--white);
+      width: 100%;
+      text-align: left;
+    }
+
+    .choice-card:hover, .choice-card.selected {
+      border-color: var(--dark);
+      background: rgba(38, 50, 53, 0.03);
+    }
+
+    .choice-card__radio {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--grey-light);
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .choice-card.selected .choice-card__radio {
+      border-color: var(--dark);
+      background: var(--dark);
+    }
+
+    .choice-card.selected .choice-card__radio::after {
+      content: '';
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--white);
+    }
+
+    .choice-card--recommended {
+      border-color: var(--emerald);
+      background: rgba(45, 192, 162, 0.04);
+    }
+
+    .choice-card--recommended:hover {
+      border-color: var(--dark);
+      background: rgba(38, 50, 53, 0.03);
+    }
+
+    .choice-badge {
+      display: inline-block;
+      background: var(--emerald);
+      color: var(--white);
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 4px;
+    }
+
+    .choice-card__label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--dark);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .choice-card__sub {
+      font-size: 0.78rem;
+      color: var(--grey-dark);
+    }
+
+    /* Creating state */
+    #creating-state {
+      display: none;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    #creating-state.visible { display: block; }
+
+    #choice-state.hidden { display: none; }
+
+    /* Error state */
+    .error-msg {
+      display: none;
+      background: #FFF3F0;
+      border: 1px solid #FFCCBB;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      color: #C0392B;
+      margin-top: 12px;
+    }
+
+    .error-msg.visible { display: block; }
+
+    /* Return URL indicator */
+    .return-site {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--grey-dark);
+      margin-bottom: 20px;
+      justify-content: center;
+    }
+
+    .return-site__dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--grey-mid);
+    }
+  </style>
+</head>
+<body>
+
+<header class="ve-header">
+  <div class="ve-header__brand">
+    <div class="ve-header__logo">
+      <svg viewBox="0 0 18 18" fill="none">
+        <circle cx="9" cy="6" r="3.5" fill="#27EABF"/>
+        <path d="M2 16c0-3.866 3.134-7 7-7s7 3.134 7 7" stroke="#27EABF" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <span class="ve-header__name">VerifEye</span>
+  </div>
+</header>
+
+<div class="page-wrap">
+
+  <!-- Success confirmation -->
+  <div style="text-align: center; margin-top: 36px; margin-bottom: 24px;">
+    <div class="success-circle">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M6 16l7 7 13-13" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <span class="label label--accent" style="display:block; margin-bottom:8px;">Verification Complete</span>
+    <h1 style="font-size:1.3rem;">You've been verified</h1>
+    <p style="margin-top:6px; font-size:0.85rem;">Human · Adult (18+) · Unique</p>
+  </div>
+
+  <!-- Return site indicator -->
+  <div class="return-site" id="return-site-indicator" style="display:none;">
+    <span class="return-site__dot"></span>
+    <span>Returning to <strong id="return-site-name">Tinder</strong></span>
+  </div>
+
+  <!-- Divider with question -->
+  <div style="text-align: center; margin-bottom: 16px;">
+    <p style="font-size:0.88rem; font-weight:600; color:var(--dark);">Save this proof for future use?</p>
+    <p style="font-size:0.78rem; color:var(--grey-mid); margin-top:4px;">Stored securely on this device · Only you control it</p>
+  </div>
+
+  <!-- Choice cards -->
+  <div id="choice-state">
+
+    <button class="choice-card choice-card--recommended selected" id="choice-store" onclick="selectChoice('store')">
+      <div class="choice-card__radio"></div>
+      <div>
+        <span class="choice-badge">Recommended</span>
+        <span class="choice-card__label">Store credential — skip verification next time</span>
+        <span class="choice-card__sub">A passkey is created on your device. Your biometric image is never stored. Works on any site using VerifEye.</span>
+      </div>
+    </button>
+
+    <button class="choice-card" id="choice-once" onclick="selectChoice('once')">
+      <div class="choice-card__radio"></div>
+      <div>
+        <span class="choice-card__label">Just let me in this once</span>
+        <span class="choice-card__sub">No credential is saved. You'll need to verify again on your next visit.</span>
+      </div>
+    </button>
+
+    <!-- Privacy note -->
+    <div style="display:flex; gap:8px; align-items:flex-start; margin-top:14px; padding:12px 14px; background:var(--grey-lightest); border-radius:8px;">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="flex-shrink:0; margin-top:1px; color:var(--grey-mid);">
+        <path d="M7 1L2 3.5V7c0 2.8 2.2 5.3 5 5.8 2.8-.5 5-3 5-5.8V3.5L7 1Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+      </svg>
+      <span style="font-size:0.75rem; color:var(--grey-dark);">Your biometric image is <strong>never stored</strong> — only a cryptographic proof that verification occurred. You can delete this credential at any time from your device.</span>
+    </div>
+
+    <button class="btn btn--primary btn--lg mt-20" id="confirm-btn" onclick="handleConfirm()">
+      Confirm
+    </button>
+
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+
+  <!-- Creating passkey state -->
+  <div id="creating-state">
+    <div style="text-align:center;">
+      <div class="spinner" style="margin: 0 auto 16px;"></div>
+      <h3 id="creating-label">Creating your credential...</h3>
+      <p class="mt-8" style="font-size:0.82rem;">Your browser will ask you to confirm with your passkey.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════
+     FAILURE STATE
+     ═══════════════════════════════════ -->
+<div id="failure-state" style="display:none;">
+  <div style="text-align: center; margin-top: 36px; margin-bottom: 24px;">
+    <div style="width:72px; height:72px; border-radius:50%; background:rgba(239,68,68,0.09); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; animation: pop 0.35s ease forwards;">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" style="color:#EF4444;">
+        <path d="M8 8l16 16M24 8L8 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <span class="label" style="display:block; margin-bottom:8px; color:#EF4444; letter-spacing:0.6px;">Verification Not Passed</span>
+    <h1 style="font-size:1.3rem;">We couldn't verify you</h1>
+    <p id="failure-reason" style="margin-top:8px; font-size:0.85rem; color:var(--grey-dark); max-width:280px; margin-left:auto; margin-right:auto;">This can happen due to lighting, camera angle, or liveness detection. Please try again.</p>
+  </div>
+
+  <div class="page-wrap" style="padding-top:0;">
+    <a href="/" id="retry-btn" class="btn btn--primary btn--lg">
+      Try again
+    </a>
+
+    <!-- Debug params — shows what VerifEye actually returned -->
+    <div id="debug-params" style="margin-top:20px; background:#F5F5F5; border:1px solid #E5E5E5; border-radius:8px; padding:14px; font-size:0.72rem; font-family:monospace; color:#444; word-break:break-all; display:none;"></div>
+
+    <div style="text-align:center; margin-top:12px;">
+      <span class="text-sm">Need help? <a href="mailto:support@realeyes.com" style="color:var(--emerald); font-size:0.8rem;">Contact support</a></span>
+    </div>
+  </div>
+</div>
+
+<div class="demo-footer">
+  <a href="/reset">Reset demo</a>
+</div>
+
+<script>
+  const CRED_KEY = 've_credential';
+  let currentChoice = 'store';
+  let returnPath = '/'; // default return
+
+  // ── VerifEye callback params (from https://verifeye-docs.realeyes.ai/redirect/parameters/) ──
+  // Single target URL for all outcomes. VerifEye appends:
+  //   reVerificationResult   = "passed" | "failed"
+  //   reLivenessResult       = "passed" | "failed"
+  //   reAgeVerificationResult = "passed" | "failed" | "not_configured"
+  //   reFailedReason         = reason string when failed
+  //   reVerificationSessionId, reFaceId, reAge, reGender, reSignature, etc.
+
+  const FAILURE_REASONS = {
+    liveness:  'Liveness check did not pass. Please try in good lighting with your face clearly visible.',
+    age:       'Age verification did not pass. This service requires users to be 18 or older.',
+    duplicate: 'A credential for this person already exists in this context.',
+    cancelled: 'Verification was cancelled. You can try again when ready.',
+    default:   'This can happen due to lighting, camera angle, or liveness detection. Please try again.',
+  };
+
+  function parseReturnState() {
+    const params  = new URLSearchParams(window.location.search);
+    const test    = params.get('test');
+    const result  = (params.get('reVerificationResult') || '').toLowerCase();
+    const reason  = (params.get('reFailedReason') || '').toLowerCase();
+    const from    = params.get('from');
+
+    // Determine return path
+    if (from === 'site-b') {
+      returnPath = '/site-b';
+      document.getElementById('return-site-name').textContent = 'Bumble';
+      document.getElementById('retry-btn').href = '/site-b';
+    } else {
+      returnPath = '/';
+      document.getElementById('return-site-name').textContent = 'Tinder';
+      document.getElementById('retry-btn').href = '/';
+    }
+
+    // Failure: reVerificationResult=failed (only when real VerifEye params present)
+    const isFailed = !test && result === 'failed';
+
+    if (isFailed) {
+      document.querySelector('.page-wrap').style.display = 'none';
+      document.getElementById('failure-state').style.display = 'block';
+
+      // Map reFailedReason to human-readable text
+      let reasonText = FAILURE_REASONS.default;
+      if (reason.includes('liveness'))   reasonText = FAILURE_REASONS.liveness;
+      if (reason.includes('age'))        reasonText = FAILURE_REASONS.age;
+      if (reason.includes('duplicate'))  reasonText = FAILURE_REASONS.duplicate;
+      if (reason.includes('cancel'))     reasonText = FAILURE_REASONS.cancelled;
+      document.getElementById('failure-reason').textContent = reasonText;
+
+      // Show all VerifEye params for debugging
+      const debugEl = document.getElementById('debug-params');
+      const reParams = {};
+      for (const [k, v] of params.entries()) {
+        if (k.startsWith('re') || k === 'from') reParams[k] = v;
+      }
+      if (Object.keys(reParams).length) {
+        debugEl.style.display = 'block';
+        debugEl.innerHTML = '<strong>VerifEye response params:</strong><br>' +
+          Object.entries(reParams).map(([k,v]) => `${k}: <strong>${v}</strong>`).join('<br>');
+      }
+      return;
+    }
+
+    // Success — reVerificationResult=passed, or test mode, or no param (direct nav)
+    document.getElementById('return-site-indicator').style.display = 'flex';
+  }
+
+  function selectChoice(choice) {
+    currentChoice = choice;
+    document.getElementById('choice-store').classList.toggle('selected', choice === 'store');
+    document.getElementById('choice-once').classList.toggle('selected', choice === 'once');
+    document.getElementById('confirm-btn').textContent =
+      choice === 'store' ? 'Store credential & continue' : 'Just let me in';
+  }
+
+  async function handleConfirm() {
+    if (currentChoice === 'once') {
+      // No storage, just continue
+      storeCredential(false);
+      window.location.href = returnPath;
+      return;
+    }
+
+    // Store choice: attempt passkey creation
+    await createPasskeyAndStore();
+  }
+
+  async function createPasskeyAndStore() {
+    const choiceEl = document.getElementById('choice-state');
+    const creatingEl = document.getElementById('creating-state');
+    const errorEl = document.getElementById('error-msg');
+
+    choiceEl.classList.add('hidden');
+    creatingEl.classList.add('visible');
+    errorEl.classList.remove('visible');
+
+    try {
+      // Check if WebAuthn is available
+      if (window.PublicKeyCredential) {
+        document.getElementById('creating-label').textContent = 'Waiting for your passkey...';
+
+        // Encode challenge as Uint8Array
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+
+        // Generate a user ID from a random buffer
+        const userId = new Uint8Array(16);
+        crypto.getRandomValues(userId);
+
+        const credential = await navigator.credentials.create({
+          publicKey: {
+            challenge: challenge,
+            rp: {
+              name: 'VerifEye Wallet',
+              // id is inferred from current domain
+            },
+            user: {
+              id: userId,
+              name: 'verified-user@verifeye',
+              displayName: 'Verified Human',
+            },
+            pubKeyCredParams: [
+              { type: 'public-key', alg: -7 },   // ES256
+              { type: 'public-key', alg: -257 },  // RS256
+            ],
+            authenticatorSelection: {
+              requireResidentKey: false,
+              userVerification: 'preferred',
+            },
+            timeout: 60000,
+            attestation: 'none',
+          }
+        });
+
+        // Store credential ID in localStorage alongside the credential claims
+        storeCredential(true, btoa(String.fromCharCode(...new Uint8Array(credential.rawId))));
+
+      } else {
+        // WebAuthn not available — fall back to localStorage-only storage
+        storeCredential(true, null);
+      }
+
+      document.getElementById('creating-label').textContent = 'Credential saved!';
+      await sleep(700);
+      window.location.href = returnPath;
+
+    } catch (err) {
+      // User dismissed passkey dialog or error — offer fallback
+      choiceEl.classList.remove('hidden');
+      creatingEl.classList.remove('visible');
+
+      if (err.name === 'NotAllowedError') {
+        errorEl.textContent = 'Passkey was cancelled. You can still store your credential without a passkey, or just continue without saving.';
+        errorEl.classList.add('visible');
+        // Adjust button to offer simpler storage
+        document.getElementById('confirm-btn').textContent = 'Store without passkey & continue';
+        document.getElementById('confirm-btn').onclick = function() {
+          storeCredential(true, null);
+          window.location.href = returnPath;
+        };
+      } else {
+        errorEl.textContent = 'Something went wrong. Continuing without storing credential.';
+        errorEl.classList.add('visible');
+        setTimeout(() => { window.location.href = returnPath; }, 2000);
+      }
+    }
+  }
+
+  function storeCredential(persist, passkeyId) {
+    if (!persist) return;
+    const params = new URLSearchParams(window.location.search);
+    const age = params.get('reAge') ? parseInt(params.get('reAge'), 10) : null;
+    const sessionId = params.get('reVerificationSessionId') || null;
+    const faceId = params.get('reFaceId') || null;
+
+    const credential = {
+      issuedAt: new Date().toISOString(),
+      claims: { human: true, adult: true, unique: true },
+      estimatedAge: age,
+      sessionId: sessionId,
+      faceId: faceId,
+      passkeyId: passkeyId || null,
+      issuer: 'VerifEye',
+      version: 1,
+    };
+    localStorage.setItem(CRED_KEY, JSON.stringify(credential));
+  }
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  // Init
+  document.addEventListener('DOMContentLoaded', function() {
+    parseReturnState();
+    selectChoice('store');
+  });
+</script>
+
+</body>
+</html>

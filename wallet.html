@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VerifEye Wallet</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    body { background: var(--dark); min-height: 100vh; }
+
+    .wallet-header {
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .wallet-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wallet-logo {
+      width: 32px; height: 32px;
+      background: var(--mint);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wallet-logo svg { width: 18px; height: 18px; }
+
+    .wallet-name { font-size: 1rem; font-weight: 700; color: var(--white); }
+
+    .wallet-subtitle { font-size: 0.78rem; color: rgba(255,255,255,0.4); margin-top: 1px; }
+
+    /* Empty state */
+    #empty-state {
+      display: none;
+      text-align: center;
+      padding: 60px 20px;
+      color: rgba(255,255,255,0.5);
+    }
+
+    #empty-state.visible { display: block; }
+    #credential-state.hidden { display: none; }
+
+    /* Big credential card */
+    .credential-card-full {
+      background: linear-gradient(135deg, #2a3a3e 0%, #1a2528 100%);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .credential-card-full::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(39, 234, 191, 0.12) 0%, transparent 70%);
+    }
+
+    .credential-card-full::after {
+      content: '';
+      position: absolute;
+      bottom: -30px; left: -20px;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(39, 234, 191, 0.06) 0%, transparent 70%);
+    }
+
+    .cred-issuer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .cred-issuer-logo {
+      width: 28px; height: 28px;
+      background: var(--mint);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cred-issuer-logo svg { width: 15px; height: 15px; }
+
+    .cred-issuer-name {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--mint);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .cred-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 6px;
+    }
+
+    .cred-subtitle {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.45);
+      margin-bottom: 24px;
+    }
+
+    .cred-claims {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .cred-claim {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .cred-claim-check {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: rgba(39, 234, 191, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .cred-claim-check svg { width: 12px; height: 12px; color: var(--mint); }
+
+    .cred-claim-text {
+      font-size: 0.9rem;
+      color: rgba(255,255,255,0.9);
+      font-weight: 500;
+    }
+
+    .cred-claim-desc {
+      font-size: 0.72rem;
+      color: rgba(255,255,255,0.4);
+      margin-top: 1px;
+    }
+
+    .cred-divider {
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+      margin: 20px 0;
+    }
+
+    .cred-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .cred-meta-item {}
+
+    .cred-meta-label {
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: rgba(255,255,255,0.35);
+      margin-bottom: 3px;
+    }
+
+    .cred-meta-value {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.8);
+      font-weight: 500;
+    }
+
+    /* Passkey section */
+    .passkey-section {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .passkey-icon {
+      width: 36px; height: 36px;
+      background: rgba(39, 234, 191, 0.1);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .passkey-icon svg { width: 18px; height: 18px; color: var(--mint); }
+
+    .passkey-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--white);
+    }
+
+    .passkey-sub {
+      font-size: 0.72rem;
+      color: rgba(255,255,255,0.4);
+      margin-top: 2px;
+    }
+
+    /* Delete button */
+    .delete-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #F87171;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'Lexend Deca', sans-serif;
+      width: 100%;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    .delete-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .delete-btn svg { width: 14px; height: 14px; }
+
+    .nav-links {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .nav-links a {
+      flex: 1;
+      text-align: center;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.6);
+      font-size: 0.82rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+
+    .nav-links a:hover {
+      background: rgba(255,255,255,0.08);
+      color: var(--white);
+    }
+
+    .demo-footer {
+      color: rgba(255,255,255,0.25);
+    }
+
+    .demo-footer a { color: rgba(255,255,255,0.25); }
+    .demo-footer a:hover { color: rgba(255,255,255,0.6); }
+  </style>
+</head>
+<body>
+
+<header class="wallet-header">
+  <div class="wallet-brand">
+    <div class="wallet-logo">
+      <svg viewBox="0 0 18 18" fill="none">
+        <circle cx="9" cy="6" r="3.5" fill="#263235"/>
+        <path d="M2 16c0-3.866 3.134-7 7-7s7 3.134 7 7" stroke="#263235" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="wallet-name">VerifEye Wallet</div>
+      <div class="wallet-subtitle">Your credentials · stored on this device</div>
+    </div>
+  </div>
+</header>
+
+<div class="page-wrap">
+
+  <!-- Empty state -->
+  <div id="empty-state">
+    <svg width="48" height="48" viewBox="0 0 48 48" fill="none" style="margin: 0 auto 16px; display:block; opacity:0.3;">
+      <rect x="8" y="16" width="32" height="22" rx="4" stroke="white" stroke-width="2"/>
+      <path d="M16 16v-3a8 8 0 0 1 16 0v3" stroke="white" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <p style="color:rgba(255,255,255,0.4); font-size:0.9rem;">No credentials stored yet</p>
+    <p style="color:rgba(255,255,255,0.25); font-size:0.8rem; margin-top:6px;">Visit Tinder and complete verification to get started.</p>
+    <a href="/" class="btn btn--outline mt-20" style="border-color:rgba(255,255,255,0.15); color:rgba(255,255,255,0.6); max-width:200px; margin:20px auto 0;">
+      Go to Tinder
+    </a>
+  </div>
+
+  <!-- Credential state -->
+  <div id="credential-state">
+    <span class="label" style="display:block; color:rgba(255,255,255,0.35); margin-bottom:14px; margin-top:4px;">1 credential stored</span>
+
+    <!-- Full credential card -->
+    <div class="credential-card-full">
+      <div class="cred-issuer">
+        <div class="cred-issuer-logo">
+          <svg viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="5" r="3" fill="#263235"/><path d="M1.5 14c0-3.314 2.686-6 6-6s6 2.686 6 6" stroke="#263235" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+        <span class="cred-issuer-name">VerifEye</span>
+      </div>
+
+      <div class="cred-title">Personhood Credential</div>
+      <div class="cred-subtitle">Biometric verification · Device-stored</div>
+
+      <div class="cred-claims">
+        <div class="cred-claim">
+          <div class="cred-claim-check">
+            <svg viewBox="0 0 12 12" fill="none"><path d="M1.5 6l3 3 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="cred-claim-text">Verified human</div>
+            <div class="cred-claim-desc">Liveness check passed · Deepfake detection passed</div>
+          </div>
+        </div>
+        <div class="cred-claim">
+          <div class="cred-claim-check">
+            <svg viewBox="0 0 12 12" fill="none"><path d="M1.5 6l3 3 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="cred-claim-text">Adult (18+)</div>
+            <div class="cred-claim-desc" id="age-desc">Age estimation from biometric</div>
+          </div>
+        </div>
+        <div class="cred-claim">
+          <div class="cred-claim-check">
+            <svg viewBox="0 0 12 12" fill="none"><path d="M1.5 6l3 3 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="cred-claim-text">Unique person</div>
+            <div class="cred-claim-desc">One person · one credential in this context</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cred-divider"></div>
+
+      <div class="cred-meta-grid">
+        <div class="cred-meta-item">
+          <div class="cred-meta-label">Issued</div>
+          <div class="cred-meta-value" id="issued-date">—</div>
+        </div>
+        <div class="cred-meta-item">
+          <div class="cred-meta-label">Status</div>
+          <div class="cred-meta-value" style="color:var(--mint);">Active</div>
+        </div>
+        <div class="cred-meta-item">
+          <div class="cred-meta-label">Storage</div>
+          <div class="cred-meta-value">This device</div>
+        </div>
+        <div class="cred-meta-item">
+          <div class="cred-meta-label">Issuer</div>
+          <div class="cred-meta-value">VerifEye</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Passkey binding -->
+    <div class="passkey-section" id="passkey-section" style="display:none;">
+      <div class="passkey-icon">
+        <svg viewBox="0 0 18 18" fill="none">
+          <circle cx="7" cy="8" r="4" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M11 10l6 4M14 12l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="7" cy="8" r="1.5" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <div class="passkey-label">Passkey bound</div>
+        <div class="passkey-sub">Credential is cryptographically tied to a passkey on this device</div>
+      </div>
+    </div>
+
+    <!-- Privacy note -->
+    <div style="display:flex; gap:8px; align-items:flex-start; margin-top:14px; padding:12px 14px; background:rgba(255,255,255,0.04); border-radius:8px; border:1px solid rgba(255,255,255,0.06);">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none" style="flex-shrink:0; margin-top:1px; color:rgba(255,255,255,0.3);">
+        <path d="M6.5 1L1.5 3.5V7c0 2.5 2.1 4.8 5 5.4 2.9-.6 5-2.9 5-5.4V3.5L6.5 1Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+      </svg>
+      <span style="font-size:0.72rem; color:rgba(255,255,255,0.35);">Your biometric image is never stored here or on VerifEye's servers. This credential contains only a cryptographic proof that verification occurred on <span id="privacy-date">this device</span>.</span>
+    </div>
+
+    <!-- Delete -->
+    <button class="delete-btn" onclick="deleteCredential()">
+      <svg viewBox="0 0 14 14" fill="none"><path d="M2 3.5h10M5 3.5V2h4v1.5M5.5 6v4.5M8.5 6v4.5M3 3.5L3.5 12h7L11 3.5H3Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Delete credential from this device
+    </button>
+
+    <div class="nav-links">
+      <a href="/">Tinder</a>
+      <a href="/site-b">Bumble</a>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="demo-footer">
+  <a href="/reset">Reset demo</a>
+</div>
+
+<script>
+  const CRED_KEY = 've_credential';
+
+  function getCredential() {
+    try { return JSON.parse(localStorage.getItem(CRED_KEY)); } catch { return null; }
+  }
+
+  function deleteCredential() {
+    if (!confirm('Delete this credential? This resets the demo — you\'ll start fresh from the verification gate.')) return;
+    localStorage.removeItem(CRED_KEY);
+    window.location.href = '/';
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const cred = getCredential();
+    if (!cred) {
+      document.getElementById('empty-state').classList.add('visible');
+      document.getElementById('credential-state').classList.add('hidden');
+      return;
+    }
+
+    document.getElementById('credential-state');
+
+    const ts = new Date(cred.issuedAt);
+    const dateStr = ts.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    document.getElementById('issued-date').textContent = dateStr;
+    document.getElementById('privacy-date').textContent = dateStr;
+
+    if (cred.passkeyId) {
+      document.getElementById('passkey-section').style.display = 'flex';
+    }
+
+    if (cred.estimatedAge) {
+      document.getElementById('age-desc').textContent =
+        `Estimated age: ${cred.estimatedAge} · Threshold: 18+`;
+    }
+  });
+</script>
+
+</body>
+</html>

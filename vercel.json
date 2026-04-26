@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/verified", "destination": "/verified.html" },
+    { "source": "/site-b", "destination": "/site-b.html" },
+    { "source": "/wallet", "destination": "/wallet.html" },
+    { "source": "/reset", "destination": "/reset.html" }
+  ]
+}

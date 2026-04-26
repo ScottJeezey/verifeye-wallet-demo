@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tinder — Age Verification</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .site-nav { border-bottom-color: #E5E5E5; }
+    .tinder-logo { background: #FE3C72; }
+    .verified-content { display: none; }
+    .gate-content { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- ── CONFIG: set your VerifEye redirect URL here ── -->
+<script>
+  // Paste your VerifEye redirect URL here.
+  // In your VerifEye project settings, configure the Target URL as:
+  //   https://verifeye-wallet-demo.vercel.app/verified
+  // VerifEye will append ?reVerificationResult=passed|failed&reFailedReason=...
+  const VERIFEYE_URL = 'https://verifeye-service-us.realeyes.ai/verification/1a6f58b8-2113-4aa5-ad57-d41b0c1ac9ed';
+
+  // Credential storage key
+  const CRED_KEY = 've_credential';
+
+  function getCredential() {
+    try { return JSON.parse(localStorage.getItem(CRED_KEY)); } catch { return null; }
+  }
+
+  function showState() {
+    const cred = getCredential();
+    if (cred) {
+      document.querySelector('.gate-content').style.display = 'none';
+      document.querySelector('.verified-content').style.display = 'block';
+      // Populate credential data
+      const ts = new Date(cred.issuedAt);
+      document.querySelectorAll('[data-issue-date]').forEach(el => {
+        el.textContent = ts.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', showState);
+</script>
+
+<!-- ── Navigation ── -->
+<nav class="site-nav">
+  <a class="site-nav__brand" href="#">
+    <div class="site-nav__logo tinder-logo">
+      <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M8 2C8 2 4 5 4 9a4 4 0 0 0 8 0c0-2-1.5-3.5-1.5-3.5S10 7 8.5 7A1.5 1.5 0 0 1 7 5.5C7 4 8 2 8 2Z" fill="white"/>
+      </svg>
+    </div>
+    <span class="site-nav__name">Tinder</span>
+  </a>
+  <span id="nav-status"></span>
+</nav>
+
+<!-- ═══════════════════════════════════
+     GATE STATE — shown before verification
+     ═══════════════════════════════════ -->
+<div class="gate-content">
+  <div class="page-wrap">
+    <div class="gate" style="padding-top: 56px;">
+
+      <div class="gate__icon">
+        <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="12" width="16" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M9 12V9a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="14" cy="18" r="2" fill="currentColor"/>
+        </svg>
+      </div>
+
+      <span class="label label--accent" style="margin-bottom: 10px;">Age Verification Required</span>
+      <h1 class="gate__title">Tinder needs to know you're human and 18+</h1>
+      <p class="gate__sub">A quick, privacy-preserving check — no ID required, no data stored.</p>
+
+      <div class="flex-col gap-12" style="width: 100%; max-width: 340px;">
+        <a id="verify-btn" href="#" class="btn btn--primary btn--lg" onclick="startVerification(event)">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="6" r="3" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M2 14c0-3 2.686-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          Verify I'm Human
+        </a>
+        <button class="btn btn--ghost" onclick="testMode()">
+          Skip to consent screen (demo)
+        </button>
+      </div>
+
+      <div class="trust-row">
+        <span class="trust-item">
+          <svg viewBox="0 0 12 12" fill="none"><path d="M6 1L7.5 4.5H11L8.5 6.5L9.5 10L6 8L2.5 10L3.5 6.5L1 4.5H4.5L6 1Z" fill="currentColor"/></svg>
+          No ID required
+        </span>
+        <span class="trust-item">
+          <svg viewBox="0 0 12 12" fill="none"><rect x="2" y="5" width="8" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M4 5V3.5a2 2 0 0 1 4 0V5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          Image not stored
+        </span>
+        <span class="trust-item">
+          <svg viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 6l1.5 1.5L8 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Takes ~10 seconds
+        </span>
+      </div>
+
+    </div>
+
+    <!-- Powered by row -->
+    <div style="display:flex; align-items:center; justify-content:center; gap:6px; margin-top:24px;">
+      <span class="text-sm">Verification powered by</span>
+      <div style="display:flex; align-items:center; gap:5px;">
+        <div style="width:16px; height:16px; background:var(--dark); border-radius:3px; display:flex; align-items:center; justify-content:center;">
+          <svg width="9" height="9" viewBox="0 0 9 9" fill="none"><circle cx="4.5" cy="3" r="2" fill="#27EABF"/><path d="M1 8c0-1.933 1.567-3.5 3.5-3.5S8 6.067 8 8" stroke="#27EABF" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </div>
+        <span style="font-size:0.78rem; font-weight:600; color:var(--dark);">VerifEye</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     VERIFIED STATE — shown after credential is stored
+     ═══════════════════════════════════ -->
+<div class="verified-content">
+  <div class="page-wrap--wide">
+
+    <!-- Verified banner -->
+    <div class="verified-banner mt-24">
+      <div class="verified-banner__icon">
+        <svg viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <div class="verified-banner__text">Verified Human · Credential active</div>
+        <div class="verified-banner__sub">Issued <span data-issue-date></span> · No re-verification needed on sites using VerifEye Wallet</div>
+      </div>
+    </div>
+
+    <!-- Credential card (compact) -->
+    <div style="margin-top: 16px;">
+      <div class="credential-card">
+        <div class="credential-card__issuer">
+          <div class="credential-card__logo">
+            <svg viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="4.5" r="2.5" fill="#263235"/><path d="M1 12c0-2.485 2.462-4.5 5.5-4.5S12 9.515 12 12" stroke="#263235" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <span class="credential-card__issuer-name">VerifEye Wallet</span>
+        </div>
+        <div class="credential-card__title">Personhood Credential</div>
+        <div class="credential-card__claims">
+          <div class="credential-card__claim">
+            <div class="credential-card__claim-icon">
+              <svg viewBox="0 0 11 11" fill="none"><path d="M1.5 5.5l2.5 2.5 5.5-5.5" stroke="#27EABF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            Verified human
+          </div>
+          <div class="credential-card__claim">
+            <div class="credential-card__claim-icon">
+              <svg viewBox="0 0 11 11" fill="none"><path d="M1.5 5.5l2.5 2.5 5.5-5.5" stroke="#27EABF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            Adult (18+)
+          </div>
+          <div class="credential-card__claim">
+            <div class="credential-card__claim-icon">
+              <svg viewBox="0 0 11 11" fill="none"><path d="M1.5 5.5l2.5 2.5 5.5-5.5" stroke="#27EABF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            Unique person
+          </div>
+        </div>
+        <div class="credential-card__footer">
+          <span class="credential-card__meta">Issued <span data-issue-date></span></span>
+          <span class="credential-card__privacy">
+            <svg viewBox="0 0 11 11" fill="none"><rect x="1.5" y="4.5" width="8" height="5.5" rx="1" stroke="currentColor" stroke-width="1.1"/><path d="M3.5 4.5V3a2 2 0 0 1 4 0v1.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+            Image not stored
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigate to Site B -->
+    <div class="card mt-24" style="text-align: center;">
+      <span class="label label--accent" style="display:block; margin-bottom:8px;">Now try credential reuse</span>
+      <h3 style="margin-bottom: 6px;">Visit a second site — no re-verification needed</h3>
+      <p style="margin-bottom: 16px;">Your VerifEye Wallet credential will be recognised automatically on any site that uses VerifEye.</p>
+      <a href="/site-b" class="btn btn--primary">
+        Try it on Bumble →
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<div class="demo-footer">
+  <a href="/reset">Reset demo</a> &nbsp;·&nbsp; <a href="/wallet">View wallet</a>
+</div>
+
+<script>
+  function startVerification(e) {
+    e.preventDefault();
+    if (VERIFEYE_URL === '#REPLACE_WITH_VERIFEYE_REDIRECT_URL') {
+      alert('⚠️ VerifEye URL not configured yet.\n\nUse the "Skip to consent screen" button to test the demo flow, or add your VerifEye redirect URL to the VERIFEYE_URL constant in index.html.');
+      return;
+    }
+    window.location.href = VERIFEYE_URL;
+  }
+
+  function testMode() {
+    // Bypass VerifEye for demo testing — goes directly to the consent screen
+    window.location.href = '/verified?test=true';
+  }
+
+  // Update nav badge if verified
+  document.addEventListener('DOMContentLoaded', function() {
+    const cred = getCredential();
+    if (cred) {
+      document.getElementById('nav-status').innerHTML = `
+        <span class="site-nav__badge">
+          <span class="dot"></span> Verified
+        </span>`;
+    }
+  });
+</script>
+
+</body>
+</html>
