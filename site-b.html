@@ -151,6 +151,73 @@
     .gate-content.visible { display: block; }
     .verified-content { display: none; }
     .verified-content.visible { display: block; }
+
+    /* Credential found — passkey confirmation screen */
+    .confirm-content { display: none; }
+    .confirm-content.visible { display: block; }
+
+    .passkey-prompt-card {
+      text-align: center;
+      padding: 48px 24px 32px;
+    }
+
+    .passkey-prompt-icon {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: rgba(38, 50, 53, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+    }
+
+    .passkey-prompt-icon svg { width: 32px; height: 32px; color: var(--dark); }
+
+    .passkey-waiting {
+      display: none;
+      text-align: center;
+      padding: 16px 0;
+    }
+    .passkey-waiting.visible { display: block; }
+    .passkey-waiting .spinner { margin: 0 auto 12px; }
+
+    .passkey-error {
+      display: none;
+      background: #FFF3F0;
+      border: 1px solid #FFCCBB;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      color: #C0392B;
+      margin-top: 12px;
+      text-align: left;
+    }
+    .passkey-error.visible { display: block; }
+
+    .credential-mini-card {
+      background: var(--dark);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+      text-align: left;
+    }
+
+    .credential-mini-icon {
+      width: 36px; height: 36px;
+      background: rgba(39,234,191,0.15);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .credential-mini-icon svg { width: 18px; height: 18px; color: var(--mint); }
+    .credential-mini-title { font-size: 0.85rem; font-weight: 600; color: var(--white); }
+    .credential-mini-sub { font-size: 0.72rem; color: rgba(255,255,255,0.45); margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -177,8 +244,8 @@
       </svg>
     </div>
     <div class="recognition-text">
-      <div class="recognition-title">VerifEye Wallet credential recognized</div>
-      <div class="recognition-sub">Verified automatically — no new check required</div>
+      <div class="recognition-title">VerifEye Wallet credential presented</div>
+      <div class="recognition-sub">Passkey confirmed · No new biometric check · Verified on Tinder</div>
     </div>
     <div class="recognition-badge">
       <span class="dot"></span>
@@ -246,6 +313,72 @@
 </div>
 
 <!-- ═══════════════════════════════════
+     CONFIRM STATE — credential found, awaiting passkey
+     ═══════════════════════════════════ -->
+<div class="confirm-content" id="confirm">
+  <div class="page-wrap">
+    <div class="passkey-prompt-card">
+
+      <div class="passkey-prompt-icon">
+        <svg viewBox="0 0 32 32" fill="none">
+          <circle cx="13" cy="14" r="6" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M19 18l9 7M22 19l3 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="13" cy="14" r="2.5" fill="currentColor"/>
+        </svg>
+      </div>
+
+      <span class="label label--accent" style="display:block; margin-bottom:10px;">Credential Found</span>
+      <h1 style="font-size:1.25rem; margin-bottom:8px;">Your VerifEye Wallet credential was found</h1>
+      <p style="font-size:0.85rem; color:var(--grey-dark); max-width:300px; margin:0 auto;">
+        Confirm with your passkey to present it to Bumble — no new verification needed.
+      </p>
+
+      <!-- Mini credential card -->
+      <div class="credential-mini-card">
+        <div class="credential-mini-icon">
+          <svg viewBox="0 0 18 18" fill="none">
+            <circle cx="9" cy="6" r="3.5" fill="#27EABF"/>
+            <path d="M2 16c0-3.866 3.134-7 7-7s7 3.134 7 7" stroke="#27EABF" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="credential-mini-title">Personhood Credential</div>
+          <div class="credential-mini-sub">Human · Adult (18+) · Unique · Issued by VerifEye</div>
+        </div>
+      </div>
+
+      <!-- Passkey confirm button -->
+      <div id="confirm-btn-wrap">
+        <button class="btn btn--primary btn--lg" onclick="presentWithPasskey()">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <circle cx="6.5" cy="7" r="3" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M9 9.5l5 4M11 10.5l2 2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="6.5" cy="7" r="1.2" fill="currentColor"/>
+          </svg>
+          Present credential
+        </button>
+        <p style="font-size:0.72rem; color:var(--grey-mid); margin-top:10px;">
+          Your device will ask you to confirm with Touch ID, Face ID, or your device PIN.
+        </p>
+      </div>
+
+      <!-- Waiting for passkey -->
+      <div class="passkey-waiting" id="passkey-waiting">
+        <div class="spinner"></div>
+        <p style="font-size:0.85rem; color:var(--grey-dark);">Waiting for passkey confirmation...</p>
+      </div>
+
+      <div class="passkey-error" id="passkey-error"></div>
+
+      <button class="btn btn--ghost mt-12" onclick="skipPasskey()" style="width:auto; font-size:0.8rem;">
+        Skip passkey — present anyway
+      </button>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
      VERIFIED STATE — credential found
      ═══════════════════════════════════ -->
 <div class="verified-content" id="verified">
@@ -258,7 +391,7 @@
         <div class="explainer__num">1</div>
         <div>
           <div class="explainer__label">You verified on Tinder</div>
-          <div class="explainer__sub">VerifEye confirmed human · adult · unique, and issued a credential stored on this device.</div>
+          <div class="explainer__sub">VerifEye confirmed human · adult · unique, and issued a credential stored in your browser.</div>
         </div>
       </div>
       <div class="explainer__step">
@@ -292,8 +425,6 @@
 
 <script>
   const CRED_KEY = 've_credential';
-  // Same VerifEye redirect URL as index.html — same target URL works for both sites.
-  // VerifEye will append ?reVerificationResult=passed|failed&from=site-b
   const VERIFEYE_URL_SITE_B = 'https://verifeye-service-us.realeyes.ai/verification/1a6f58b8-2113-4aa5-ad57-d41b0c1ac9ed';
 
   function getCredential() {
@@ -302,10 +433,6 @@
 
   function startVerification(e) {
     e.preventDefault();
-    if (VERIFEYE_URL_SITE_B === '#REPLACE_WITH_VERIFEYE_REDIRECT_URL') {
-      alert('⚠️ VerifEye URL not configured.\n\nUse "Skip to consent screen" to test the flow.');
-      return;
-    }
     window.location.href = VERIFEYE_URL_SITE_B + '&from=site-b';
   }
 
@@ -313,21 +440,61 @@
     window.location.href = '/verified?test=true&from=site-b';
   }
 
+  function showVerified() {
+    document.getElementById('gate').classList.remove('visible');
+    document.getElementById('confirm').classList.remove('visible');
+    document.getElementById('verified').classList.add('visible');
+    document.getElementById('recognition-banner').classList.add('visible');
+    document.getElementById('nav-status').innerHTML =
+      `<span class="site-nav__badge"><span class="dot"></span> Verified</span>`;
+  }
+
+  async function presentWithPasskey() {
+    const cred = getCredential();
+    if (!cred || !cred.passkeyId || !window.PublicKeyCredential) {
+      showVerified();
+      return;
+    }
+
+    document.getElementById('confirm-btn-wrap').style.display = 'none';
+    document.getElementById('passkey-waiting').classList.add('visible');
+    document.getElementById('passkey-error').classList.remove('visible');
+
+    try {
+      const credId = Uint8Array.from(atob(cred.passkeyId), c => c.charCodeAt(0));
+      await navigator.credentials.get({
+        publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          allowCredentials: [{ type: 'public-key', id: credId }],
+          userVerification: 'preferred',
+          timeout: 60000,
+        }
+      });
+      showVerified();
+    } catch (err) {
+      document.getElementById('passkey-waiting').classList.remove('visible');
+      document.getElementById('confirm-btn-wrap').style.display = 'block';
+      const errEl = document.getElementById('passkey-error');
+      errEl.classList.add('visible');
+      errEl.textContent = err.name === 'NotAllowedError'
+        ? 'Passkey confirmation was cancelled. Try again or skip.'
+        : 'Passkey confirmation failed. You can skip and present anyway.';
+    }
+  }
+
+  function skipPasskey() {
+    showVerified();
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
     const cred = getCredential();
     if (cred) {
-      // Credential found — show content directly, no verification needed
+      // Credential found — show passkey confirmation screen
       document.getElementById('gate').classList.remove('visible');
-      document.getElementById('verified').classList.add('visible');
-      document.getElementById('recognition-banner').classList.add('visible');
-      document.getElementById('nav-status').innerHTML = `
-        <span class="site-nav__badge">
-          <span class="dot"></span> Verified
-        </span>`;
+      document.getElementById('confirm').classList.add('visible');
     } else {
-      // No credential — show gate
+      // No credential — show verification gate
       document.getElementById('gate').classList.add('visible');
-      document.getElementById('verified').classList.remove('visible');
     }
   });
 </script>
